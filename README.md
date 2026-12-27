@@ -100,7 +100,7 @@
 
 ### Windows x64
 
-完全退出旧版 MD Notes，双击 `md-notes-amd64.msi`。安装程序会为当前用户创建桌面和开始菜单快捷方式。若系统缺少 WebView2 运行时，安装时需要联网下载。
+完全退出旧版 MD Notes，双击 `md-notes-amd64.msi`，在安装向导里选择 Install，完成后从开始菜单打开 MD Notes。在应用的「设置」右上角可以查看当前版本。安装程序会为当前用户创建桌面和开始菜单快捷方式。若系统缺少 WebView2 运行时，安装时需要联网下载。
 
 ```text
 %LOCALAPPDATA%\Programs\MD Notes\
@@ -157,6 +157,6 @@ npm --prefix frontend test
 | Windows x64 可执行文件 | `wails3 task windows:build ARCH=amd64` | `bin/md-notes.exe` |
 | Windows x64 安装包 | `wails3 task windows:package FORMAT=msi ARCH=amd64` | `bin/md-notes-amd64.msi` |
 
-在 macOS 上可直接交叉编译 Windows x64 版。制作 MSI 前，运行 `brew install msitools` 安装 `wixl` 和 `msiinfo`。如果已生成 x64 版 `bin/md-notes.exe`，可以运行 `wails3 task windows:pack:msi` 单独打包。
+Windows 上制作带安装向导的 MSI 时，请将 WiX Toolset 3.14 加入 `PATH`。在 macOS 上可交叉编译 Windows x64 版，并用 `brew install msitools` 安装 `wixl` 和 `msiinfo` 制作基础安装包。如果已生成 x64 版 `bin/md-notes.exe`，可以运行 `wails3 task windows:pack:msi` 单独打包。
 
 MSI 版本来自 [build/windows/info.json](build/windows/info.json) 的 `fixed.file_version`。打包时会检查安装步骤的执行顺序和数据初始化条件。

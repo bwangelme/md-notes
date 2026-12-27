@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <UI Id="MDNotesInstallUI">
+      <TextStyle Id="InstallText" FaceName="Segoe UI" Size="9" />
+      <TextStyle Id="InstallTitle" FaceName="Segoe UI" Size="14" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="InstallText" />
+      <UIRef Id="WixUI_Common" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="UserExit" />
+
+      <Dialog Id="ConfirmMDNotes" Width="370" Height="155" Title="[ProductName] Setup">
+        <Control Id="Title" Type="Text" X="20" Y="17" Width="330" Height="26"
+                 Text="{\InstallTitle}[ProductName] [ProductVersion]" />
+        <Control Id="Description" Type="Text" X="20" Y="55" Width="330" Height="36"
+                 Text="Select Install to install or update MD Notes. Your existing notes and settings are kept." />
+        <Control Id="Install" Type="PushButton" X="220" Y="119" Width="65" Height="19" Default="yes" Text="Install">
+          <Publish Event="EndDialog" Value="Return">1</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="290" Y="119" Width="65" Height="19" Cancel="yes" Text="Cancel">
+          <Publish Event="EndDialog" Value="Exit">1</Publish>
+        </Control>
+      </Dialog>
+
+      <Dialog Id="CompleteMDNotes" Width="370" Height="155" Title="[ProductName] Setup">
+        <Control Id="Title" Type="Text" X="20" Y="17" Width="330" Height="26"
+                 Text="{\InstallTitle}Installation complete" />
+        <Control Id="Description" Type="Text" X="20" Y="55" Width="330" Height="36"
+                 Text="[ProductName] [ProductVersion] is ready. Open MD Notes from the Start menu." />
+        <Control Id="Finish" Type="PushButton" X="290" Y="119" Width="65" Height="19" Default="yes" Cancel="yes" Text="Finish">
+          <Publish Event="EndDialog" Value="Return">1</Publish>
+        </Control>
+      </Dialog>
+
+      <InstallUISequence>
+        <Show Dialog="ConfirmMDNotes" Before="ProgressDlg">NOT Installed</Show>
+        <Show Dialog="ProgressDlg" Before="ExecuteAction" />
+        <Show Dialog="CompleteMDNotes" OnExit="success" />
+        <Show Dialog="FatalError" OnExit="error" />
+        <Show Dialog="UserExit" OnExit="cancel" />
+      </InstallUISequence>
+    </UI>
+  </Fragment>
+</Wix>

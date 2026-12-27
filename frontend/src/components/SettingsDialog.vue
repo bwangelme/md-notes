@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import * as api from '../../bindings/md-notes/notesservice.js'
 import Modal from './Modal.vue'
+import releaseInfo from '../../../build/windows/info.json'
 import { modLabel } from '../lib/platform'
 import { changeNotesDir, errorText, prefs, state } from '../store'
 
@@ -65,7 +66,10 @@ const save = () =>
 <template>
   <Modal :width="540" @close="emit('close')">
     <div class="content">
-      <h2>设置</h2>
+      <header class="heading">
+        <h2>设置</h2>
+        <span class="version">版本 {{ releaseInfo.fixed.file_version }}</span>
+      </header>
       <section>
         <label for="notes-dir">文档存储目录</label>
         <div class="line">
@@ -97,6 +101,8 @@ const save = () =>
 
 <style scoped>
 .content { display: grid; gap: 20px; padding: 22px 22px 18px; overflow: auto; }
+.heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.version { color: var(--text-2); font-size: 13px; white-space: nowrap; }
 section { display: grid; gap: 8px; justify-items: start; }
 label, .title { font-weight: 600; }
 .line { display: flex; gap: 8px; width: 100%; }

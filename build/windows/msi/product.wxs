@@ -3,8 +3,14 @@
   <Product Id="*" Name="MD Notes" Manufacturer="mico" Language="1033"
            Version="$(var.ProductVersion)" UpgradeCode="3C8F5061-98D5-4C2F-B670-6853BEDB318A">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" />
+    <?if $(var.NativeWix) = "1"?>
+    <UIRef Id="MDNotesInstallUI" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of MD Notes is already installed." />
+    <?else?>
     <MajorUpgrade AllowSameVersionUpgrades="yes"
                   DowngradeErrorMessage="A newer version of MD Notes is already installed." />
+    <?endif?>
     <Media Id="1" Cabinet="mdnotes.cab" EmbedCab="yes" />
     <Icon Id="MDNotes.ico" SourceFile="build/windows/icon.ico" />
     <Property Id="ARPPRODUCTICON" Value="MDNotes.ico" />
@@ -57,12 +63,17 @@
     <CustomAction Id="InitUserData" FileKey="MDNotesExe" ExeCommand="--init-user-data"
                   Execute="deferred" Impersonate="yes" Return="check" />
     <InstallExecuteSequence>
+      <?if $(var.NativeWix) = "1"?>
+      <Custom Action="InstallWebView2" After="InstallFiles">NOT Installed AND $WebViewSetup = 3</Custom>
+      <Custom Action="InitUserData" After="InstallWebView2">$Application = 3 AND NOT (REMOVE = "ALL")</Custom>
+      <?else?>
       <!-- Keep removal inside the transaction, before ProcessComponents.
            wixl may otherwise place it after InstallFiles (MSI error 2613). -->
       <RemoveExistingProducts Sequence="1501" />
       <!-- wixl consumes a single dollar sign. MSI needs a literal $ for component action states. -->
       <Custom Action="InstallWebView2" After="InstallFiles">NOT Installed AND $$WebViewSetup = 3</Custom>
       <Custom Action="InitUserData" After="InstallWebView2">$$Application = 3 AND NOT (REMOVE = "ALL")</Custom>
+      <?endif?>
     </InstallExecuteSequence>
   </Product>
 </Wix>

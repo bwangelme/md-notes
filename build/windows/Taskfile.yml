@@ -129,12 +129,18 @@ tasks:
       MSI_VERSION:
         sh: node -p "require('./build/windows/info.json').fixed.file_version"
     preconditions:
-      - sh: wixl --version
-        msg: "Install wixl from msitools first (brew install msitools on macOS)."
+      - sh: '{{if eq OS "windows"}}candle -? && light -?{{else}}wixl --version{{end}}'
+        msg: "On Windows, add WiX Toolset 3.14 to PATH. On other hosts, install msitools."
     cmds:
       - wails3 generate webview2bootstrapper -dir build/windows/nsis
-      - wixl -a x64 -D ProductVersion={{.MSI_VERSION}} -D AppBinary="{{.BIN_DIR}}/{{.APP_NAME}}.exe" -o "{{.BIN_DIR}}/{{.APP_NAME}}-amd64.msi" build/windows/msi/product.wxs
-      - node build/windows/msi/check-sequence.mjs "{{.BIN_DIR}}/{{.APP_NAME}}-amd64.msi"
+      - cmd: candle -nologo -arch x64 -dNativeWix=1 -dProductVersion={{.MSI_VERSION}} -dAppBinary="{{.BIN_DIR}}/{{.APP_NAME}}.exe" -out "{{.BIN_DIR}}/" build/windows/msi/product.wxs build/windows/msi/ui.wxs
+        platforms: [windows]
+      - cmd: light -nologo -sval -ext WixUIExtension -out "{{.BIN_DIR}}/{{.APP_NAME}}-amd64.msi" "{{.BIN_DIR}}/product.wixobj" "{{.BIN_DIR}}/ui.wixobj"
+        platforms: [windows]
+      - cmd: wixl -a x64 -D NativeWix=0 -D ProductVersion={{.MSI_VERSION}} -D AppBinary="{{.BIN_DIR}}/{{.APP_NAME}}.exe" -o "{{.BIN_DIR}}/{{.APP_NAME}}-amd64.msi" build/windows/msi/product.wxs
+        platforms: [linux, darwin]
+      - cmd: node build/windows/msi/check-sequence.mjs "{{.BIN_DIR}}/{{.APP_NAME}}-amd64.msi"
+        platforms: [linux, darwin]
 
   create:nsis:installer:
     summary: Creates an NSIS installer
