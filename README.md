@@ -1,50 +1,106 @@
+<img align="right" src="build/appicon.png" alt="MD Notes 图标" width="96" />
+
 # MD Notes
 
-Go + Wails v3 + Vue 3 写的 Markdown 笔记软件，支持 macOS 和 Windows。文档就是所选目录里的普通 `.md` / `.markdown` / `.txt` 文件。
+一款适用于 macOS 和 Windows 的本地 Markdown 笔记应用。选一个文件夹就能开始写，已有的笔记可以直接打开。文档始终是普通文本文件，也可以用其他编辑器处理，或用 Git 管理版本。
 
-## 快捷键
+[快速上手](#快速上手) · [日记与索引](#日记与索引) · [快捷键](#快捷键) · [安装与数据](#安装与数据) · [从源码构建](#从源码构建)
 
-| macOS | Windows | 作用 |
-|---|---|---|
-| Cmd+1–5 | Alt+1–5 | 切换到从左数第 1–5 个标签页 |
-| Cmd+W | Alt+W | 关闭当前标签页，有未保存的内容时会提示确认 |
-| Cmd+Shift+] | Alt+Shift+] | 切换到右侧相邻标签页 |
-| Cmd+Shift+[ | Alt+Shift+[ | 切换到左侧相邻标签页 |
-| Cmd+Z | Alt+Z | 撤销当前文档的修改 |
-| Ctrl+1 / Ctrl+2 | Ctrl+1 / Ctrl+2 | 聚焦目录栏 / 导航栏 |
-| Cmd+P | Alt+P | 快速打开文档 |
-| Cmd+D | Alt+D | 打开今天的日记 `diary/YYYY-MM-DD.md` |
-| Cmd+H | Alt+H | 打开笔记索引 `index.md` |
-| Cmd+I | Alt+I | 打开日记索引 `diary/diary.md` |
-| Cmd+G | Alt+G | 重新生成并打开日记索引 |
-| Cmd+N | Alt+N | 新建空白标签页并开始编辑 |
-| Cmd+S | Alt+S | 保存，首次保存时输入文件名 |
-| Cmd+A / Cmd+F | Alt+A / Alt+F | 编辑器内全选 / 查找 |
-| Ctrl+A / Ctrl+E | Ctrl+A / Ctrl+E | 移到行首 / 行尾 |
-| Ctrl+F / Ctrl+B | Ctrl+F / Ctrl+B | 前进 / 后退一个字符 |
-| Ctrl+N / Ctrl+P | Ctrl+N / Ctrl+P | 下移 / 上移一行 |
-| ↑ ↓ ← → | ↑ ↓ ← → | 移动光标 |
-| Ctrl+Space | Ctrl+Space | 给当前列表项添加任务框或切换完成状态 |
-| Cmd+, | Alt+, | 设置 |
-| Esc | Esc | 从目录、导航回到编辑区 |
-| ← / → | ← / → | 目录中收起、展开 |
-| F2 / Delete | F2 / Delete | 目录中重命名、删除 |
+## 快速上手
 
-在 `- 读书` 这一行按 Ctrl+Space，会依次得到 `- [ ] 读书`、`- [x] 读书`、`- [ ] 读书`。只有 `-` 时也可以直接添加任务框。若系统或输入法占用 Ctrl+Space，应用可能收不到该按键。
+1. **选一个笔记目录。** 首次启动时选择已有的笔记文件夹，或者直接新建草稿，首次保存时再选目录。
+2. **先写，后命名。** 按 `Cmd+N`（Windows 用 `Alt+N`）打开空白标签页。写完按 `Cmd+S` 或 `Alt+S`，输入文件名。省略扩展名时会自动补上 `.md`。
+3. **边写边看。** 在窗口顶部切换「编辑」「双栏」「预览」。双栏模式会同步滚动，预览支持代码高亮和本地图片。长文档可从左侧「导航」按标题跳转。
+4. **找回上一份文档。** 按 `Cmd+P` 或 `Alt+P`，输入文件名或路径片段进行模糊搜索。留空时优先显示最近打开的文档，直接按回车就能切回上一篇。
+
+**保存规则**　未命名草稿只保存在内存中。已命名文档从首次修改起每 30 秒自动保存一次，持续输入不会推迟保存。切换标签页不会提前保存，关闭标签页或退出时会尝试立即保存。如果磁盘上的文件同时被其他程序修改，应用会提示你选择保留哪个版本。
+
+### 把列表变成待办事项
+
+把光标放在列表项上，按 `Ctrl+Space` 增加任务框，再按一次切换完成状态。即使这一行只有一个 `-`，也能先创建任务框再输入内容。
+
+| 当前行 | 按一次 `Ctrl+Space` 后 |
+| --- | --- |
+| `- 整理读书笔记` | `- [ ] 整理读书笔记` |
+| `- [ ] 整理读书笔记` | `- [x] 整理读书笔记` |
+| `- [x] 整理读书笔记` | `- [ ] 整理读书笔记` |
+
+如果按键触发了输入法切换，请检查系统或输入法是否占用了这个组合键。
 
 ## 日记与索引
 
-所有路径都以当前笔记目录为起点。今天的日期取自电脑的本地时间。打开日记或索引时，如果目录或文件不存在，应用会自动创建。已打开的文档会直接切换到对应标签页。macOS 上仍可从应用菜单隐藏窗口，Cmd+H 用于打开笔记索引。
+日记采用 VimWiki 风格的目录结构。按电脑的本地日期打开当天的日记，文件不存在时自动创建，已经打开时直接切换到对应标签页。
 
-重新生成索引时，应用会先保存已打开的日记，再扫描 `diary/` 下以有效日期命名的 `YYYY-MM-DD.md` 文件。空文件和只有空白字符的文件会跳过。如果没有符合条件的日记，原索引保持不变。
+| 操作 | macOS | Windows | 相对于笔记目录的路径 |
+| --- | --- | --- | --- |
+| 写今天的日记 | `Cmd+D` | `Alt+D` | `diary/YYYY-MM-DD.md` |
+| 打开笔记首页 | `Cmd+H` | `Alt+H` | `index.md` |
+| 打开日记索引 | `Cmd+I` | `Alt+I` | `diary/diary.md` |
+| 重新生成并打开日记索引 | `Cmd+G` | `Alt+G` | `diary/diary.md` |
 
-生成的 `diary/diary.md` 以 `# Diary` 开头，按年份、英文月份分组，日期从新到旧排列。预览中可点击 `[2026-12-24](2026-12-24)` 这样的链接打开对应日记。生成会替换整份日记索引，可在该标签页中按 Cmd+Z 或 Alt+Z 撤销。如果索引有未保存的修改，应用会先提示保存。
+生成索引时，应用先保存已打开的日记，再扫描 `diary/` 下以有效日期命名的 `.md` 文件。空白日记会被跳过。如果所有日记都为空，原索引会保留。
 
-## Windows MSI 安装
+索引按年份和英文月份分组，日期从新到旧排列。在预览中点击日期，就能打开对应的 Markdown 文件。
 
-双击 `bin/md-notes-amd64.msi` 即可为当前 Windows 用户安装 x64 版。程序放在 `%LOCALAPPDATA%\Programs\MD Notes\`，桌面和开始菜单都会添加「MD Notes」快捷方式。安装包包含程序和图标，只需复制这一个 MSI 文件。
+```markdown
+# Diary
 
-安装前请完全退出旧版 MD Notes。MSI 会在安装目录内创建以下结构。
+## 2026
+
+### December
+
+- [2026-12-24](2026-12-24)
+- [2026-12-23](2026-12-23)
+
+### November
+
+- [2026-11-30](2026-11-30)
+```
+
+> **注意**　重新生成会替换整份 `diary/diary.md`。建议把手写的导航和说明放在 `index.md`。如果日记索引中有未保存的修改，应用会提示先保存。生成后可以在该标签页按 `Cmd+Z` 或 `Alt+Z` 撤销。
+
+## 快捷键
+
+应用快捷键在 macOS 上使用 `Cmd`，在 Windows 上使用 `Alt`。以 `Ctrl` 开头的组合键在两个平台上相同。
+
+| 文档和标签页 | macOS | Windows |
+| --- | --- | --- |
+| 新建草稿 | `Cmd+N` | `Alt+N` |
+| 保存当前文档 | `Cmd+S` | `Alt+S` |
+| 快速打开 | `Cmd+P` | `Alt+P` |
+| 切换到第 1 至 5 个标签页 | `Cmd+1` 至 `Cmd+5` | `Alt+1` 至 `Alt+5` |
+| 切换到左侧相邻标签页 | `Cmd+Shift+[` | `Alt+Shift+[` |
+| 切换到右侧相邻标签页 | `Cmd+Shift+]` | `Alt+Shift+]` |
+| 关闭当前标签页 | `Cmd+W` | `Alt+W` |
+| 撤销 | `Cmd+Z` | `Alt+Z` |
+| 全选 / 查找 | `Cmd+A` / `Cmd+F` | `Alt+A` / `Alt+F` |
+| 打开设置 | `Cmd+,` | `Alt+,` |
+
+| 编辑和导航 | 两个平台通用 |
+| --- | --- |
+| 行首 / 行尾 | `Ctrl+A` / `Ctrl+E` |
+| 后退 / 前进一个字符 | `Ctrl+B` / `Ctrl+F` |
+| 上移 / 下移一行 | `Ctrl+P` / `Ctrl+N` |
+| 移动光标 | `↑` `↓` `←` `→` |
+| 添加任务框或切换完成状态 | `Ctrl+Space` |
+| 聚焦目录 / 标题导航 | `Ctrl+1` / `Ctrl+2` |
+| 从侧栏回到编辑区 | `Esc` |
+| 收起 / 展开目录 | `←` / `→` |
+| 重命名 / 删除选中项 | `F2` / `Delete` |
+
+在 macOS 上，`Cmd+H` 用于打开笔记首页。要隐藏应用，可从应用菜单选择「隐藏 MD Notes」。
+
+## 安装与数据
+
+仓库包含源码和打包配置。需要自己生成应用或安装包时，请参阅[从源码构建](#从源码构建)。
+
+### macOS
+
+将 `md-notes.app` 拖入「应用程序」文件夹。偏好设置保存在 `~/Library/Application Support/md-notes/settings.json`。
+
+### Windows x64
+
+完全退出旧版 MD Notes，双击 `md-notes-amd64.msi`。安装程序会为当前用户创建桌面和开始菜单快捷方式。若系统缺少 WebView2 运行时，安装时需要联网下载。
 
 ```text
 %LOCALAPPDATA%\Programs\MD Notes\
@@ -54,34 +110,53 @@ Go + Wails v3 + Vue 3 写的 Markdown 笔记软件，支持 macOS 和 Windows。
     └── WebView2\
 ```
 
-首次安装或从旧版升级时，MSI 会复制 `%APPDATA%\md-notes\settings.json` 和 `%APPDATA%\md-notes.exe\` 下的 WebView2 用户数据，原文件保留作备份。若旧版仍占用文件导致 WebView2 数据复制失败，新版会使用空的浏览器数据目录。日常使用时，MSI 版只更新安装目录中的数据。已有 `md-notes-data` 时，升级、修复和重装都会沿用它。笔记仍放在你设置的笔记目录。
+首次安装时，MSI 会将旧版的 `%APPDATA%\md-notes\settings.json` 和 `%APPDATA%\md-notes.exe\` 中的浏览器数据复制到新目录，保留原文件。如果旧版占用文件导致复制失败，新版会使用空的 WebView2 数据目录。升级和重装会沿用已有的 `md-notes-data`，卸载也会保留它。
 
-如果电脑缺少 WebView2 运行时，安装程序会调用微软的引导程序联网安装。已有 WebView2 时会跳过这一步。卸载 MD Notes 会删除程序和快捷方式，保留笔记和 `md-notes-data`。
+单独运行 `md-notes.exe` 时，如果程序旁没有 `md-notes-data` 目录，会继续使用上述两个 `%APPDATA%` 路径。
 
-## 开发与构建
+### 笔记与设置
+
+- 支持 UTF-8 编码的 `.md`、`.markdown` 和 `.txt` 文件，单个文件最大 10 MiB。
+- 切换笔记目录不会移动原文件。删除的文档会移到笔记目录下的 `.trash/`。
+- 两个平台都可以通过环境变量 `MD_NOTES_DATA_DIR` 指定 `settings.json` 所在的目录。该变量不改变笔记或 WebView2 数据的位置。
+
+## 从源码构建
+
+后端使用 Go 和 Wails v3，前端使用 Vue 3、TypeScript 和 CodeMirror 6。建议使用 Go 1.26、Node.js 24 和 npm。构建 macOS 应用还需要 Xcode 命令行工具。
+
+### 准备环境
 
 ```bash
-go test ./...                                  # 文件操作测试
-cd frontend && npm test && cd ..               # 编辑器测试，使用支持直接运行 TypeScript 的 Node.js
-wails3 dev -config ./build/config.yml            # 开发模式
-wails3 task darwin:package                       # bin/md-notes.app
-wails3 task windows:build ARCH=amd64             # bin/md-notes.exe，可在 macOS 上交叉编译
+git clone https://github.com/bwangelme/md-notes.git
+cd md-notes
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+npm --prefix frontend ci
+npm --prefix frontend run build
 ```
 
-在 macOS 上制作 Windows x64 安装包需要 msitools 提供的 `wixl` 和 `msiinfo`。打包过程会检查生成的 MSI 中的升级顺序和数据初始化条件。MSI 版本取自 `build/windows/info.json` 的 `fixed.file_version`。
+确保 `wails3` 在 `PATH` 中。首次构建前端后，Go 会将 `frontend/dist` 嵌入应用。
+
+### 开发与测试
 
 ```bash
-brew install msitools
-wails3 task windows:package FORMAT=msi ARCH=amd64  # 重新编译并生成 bin/md-notes-amd64.msi
-wails3 task windows:pack:msi                       # 直接打包已有的 x64 版 bin/md-notes.exe
+wails3 dev -config ./build/config.yml
 ```
 
-## 数据
+在项目根目录运行文件操作和编辑器快捷键测试。
 
-- macOS 的设置保存在 `~/Library/Application Support/md-notes/settings.json`。
-- Windows 版优先使用程序旁的 `md-notes-data` 目录。单独运行 EXE 且旁边没有该目录时，沿用 `%APPDATA%\md-notes\settings.json` 和 `%APPDATA%\md-notes.exe\`。
-- 环境变量 `MD_NOTES_DATA_DIR` 可以单独指定设置文件所在的目录。WebView2 运行时由系统单独管理。
-- 未命名标签页只保存在内存里。切换标签、取消命名、窗口失焦都不会创建文件。关闭有内容的草稿或退出应用时会提示确认。
-- 首次保存使用新建时选中的目录，省略扩展名会自动加 `.md`。尚未配置笔记目录时，首次保存会先让你选择目录。
-- 已命名的文档从首次修改起每 30 秒自动保存一次，没有改动时停止计时。持续输入不会推迟保存，切换标签或窗口也不会提前保存。手动保存、关闭标签和退出应用时会立即保存。文件被其他程序改过时会提示选择保留哪一份。
-- 删除的文档移到笔记目录下的 `.trash`。
+```bash
+go test ./...
+npm --prefix frontend test
+```
+
+### 打包
+
+| 目标 | 命令 | 产物 |
+| --- | --- | --- |
+| macOS 当前架构 | `wails3 task darwin:package` | `bin/md-notes.app` |
+| Windows x64 可执行文件 | `wails3 task windows:build ARCH=amd64` | `bin/md-notes.exe` |
+| Windows x64 安装包 | `wails3 task windows:package FORMAT=msi ARCH=amd64` | `bin/md-notes-amd64.msi` |
+
+在 macOS 上可直接交叉编译 Windows x64 版。制作 MSI 前，运行 `brew install msitools` 安装 `wixl` 和 `msiinfo`。如果已生成 x64 版 `bin/md-notes.exe`，可以运行 `wails3 task windows:pack:msi` 单独打包。
+
+MSI 版本来自 [build/windows/info.json](build/windows/info.json) 的 `fixed.file_version`。打包时会检查安装步骤的执行顺序和数据初始化条件。
