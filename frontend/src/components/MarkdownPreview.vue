@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import '@fontsource-variable/jetbrains-mono'
+import '@fontsource-variable/jetbrains-mono/wght-italic.css'
 import { nextTick, ref, watch } from 'vue'
 import * as api from '../../bindings/md-notes/notesservice.js'
 import { slug } from '../lib/markdown'
@@ -90,32 +92,152 @@ defineExpose({ scrollToLine, focus: () => el.value?.focus() })
 </template>
 
 <style scoped>
+@font-face {
+  font-family: "Source Han Serif CN";
+  src: url("../assets/SourceHanSerifCN-VF.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+}
+
 /* contain keeps positioned HTML inside a note from covering the app. */
-.preview { height: 100%; overflow: auto; outline: none; contain: strict; user-select: text; -webkit-user-select: text; cursor: auto; }
-.prose { max-width: 780px; margin: 0 auto; padding: 24px 32px 40vh; font-size: 15.5px; line-height: 1.8; overflow-wrap: break-word; }
-.prose :deep(> :first-child) { margin-top: 0; }
-.prose :deep(:is(h1, h2, h3, h4, h5, h6)) { margin: 1.6em 0 .6em; font-family: var(--font-serif); font-weight: 500; line-height: 1.35; }
+.preview {
+  height: 100%;
+  overflow: auto;
+  outline: none;
+  contain: strict;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: auto;
+  background: var(--preview-bg);
+  color: var(--preview-text);
+}
+
+/* Reading palette adapted from Pico.css v1.5.2 (MIT). */
+.preview {
+  --preview-bg: #fff;
+  --preview-text: #415462;
+  --preview-heading: #1b2832;
+  --preview-muted: #596b78;
+  --preview-line: #e1e6eb;
+  --preview-subtle: #f6f8f9;
+  --preview-code: #edf0f3;
+  --preview-link: #087b9e;
+  --preview-link-hover: #08617c;
+}
+
+:global(:root[data-theme="dark"] .preview) {
+  --preview-bg: #11191f;
+  --preview-text: #bbc6ce;
+  --preview-heading: #edf0f3;
+  --preview-muted: #a2afb9;
+  --preview-line: #2b3b47;
+  --preview-subtle: #141e26;
+  --preview-code: #18232c;
+  --preview-link: #53c3e7;
+  --preview-link-hover: #8adbf5;
+}
+
+.prose {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 24px clamp(16px, 5%, 44px) 40vh;
+  font-family: "Source Han Serif CN", var(--font-serif);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.prose :deep(:is(h1, h2, h3, h4, h5, h6)) {
+  margin: 1.5em 0 .6em;
+  scroll-margin-block-start: 20px;
+  color: var(--preview-heading);
+  font-weight: 600;
+  line-height: 1.3;
+}
 .prose :deep(h1) { font-size: 2em; }
-.prose :deep(h2) { font-size: 1.55em; }
-.prose :deep(h3) { font-size: 1.25em; }
-.prose :deep(:is(h4, h5, h6)) { font-size: 1.05em; font-weight: 600; }
-.prose :deep(:is(p, ul, ol, blockquote, pre, table)) { margin: 0 0 1em; }
-.prose :deep(:is(ul, ol)) { padding-left: 1.6em; }
-.prose :deep(li > :is(ul, ol)) { margin-bottom: 0; }
+.prose :deep(h2) { font-size: 1.65em; }
+.prose :deep(h3) { font-size: 1.35em; }
+.prose :deep(h4) { font-size: 1.15em; }
+.prose :deep(h5) { font-size: 1em; }
+.prose :deep(h6) { font-size: .95em; color: var(--preview-muted); }
+
+.prose :deep(:is(p, ul, ol, blockquote, pre, table)) { margin: 0 0 1.25em; }
+.prose > :deep(:first-child) { margin-top: 0; }
+.prose :deep(p:not(li p, blockquote p, td p, th p)) { text-indent: 2em; }
+
+.prose :deep(:is(ul, ol)) { padding-inline-start: 1.65em; }
+.prose :deep(li + li) { margin-block-start: .25em; }
+.prose :deep(li > :is(ul, ol)) { margin: .25em 0 0; }
 .prose :deep(li.task) { list-style: none; position: relative; }
-.prose :deep(li.task)::before { content: ''; position: absolute; left: -1.45em; top: .45em; width: .95em; height: .95em; border: 1.5px solid var(--border-strong); border-radius: 4px; }
-.prose :deep(li.task.done)::before { content: '✓'; border-color: var(--accent); background: var(--accent); color: #141413; font-size: .95em; line-height: .8; text-align: center; box-sizing: border-box; }
-.prose :deep(li.task.done) { color: var(--text-3); }
-.prose :deep(a) { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: pointer; }
-.prose :deep(a:hover) { color: var(--accent-text); }
-.prose :deep(code) { padding: .15em .4em; border-radius: 5px; background: var(--bg-code); font: .87em var(--font-mono); }
-.prose :deep(pre) { padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-code); overflow-x: auto; line-height: 1.6; }
+.prose :deep(li.task)::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -1.45em;
+  top: .44em;
+  width: .95em;
+  height: .95em;
+  box-sizing: border-box;
+  border: 1.5px solid var(--preview-muted);
+  border-radius: 4px;
+}
+.prose :deep(li.task.done)::before {
+  content: '✓';
+  border-color: var(--preview-link);
+  background: var(--preview-link);
+  color: var(--preview-bg);
+  line-height: .85;
+  text-align: center;
+}
+.prose :deep(li.task.done) { color: var(--preview-muted); }
+
+.prose :deep(a) {
+  color: var(--preview-link);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  text-decoration-thickness: 1px;
+}
+.prose :deep(a:is(:hover, :focus-visible)) { color: var(--preview-link-hover); }
+
+.prose :deep(:is(code, kbd)) {
+  padding: .15em .35em;
+  border-radius: 4px;
+  background: var(--preview-code);
+  font-family: "JetBrains Mono Variable", var(--font-mono);
+  font-size: .875em;
+}
+.prose :deep(pre) {
+  padding: .85em 1em;
+  border: 1px solid var(--preview-line);
+  border-radius: 6px;
+  background: var(--preview-code);
+  overflow-x: auto;
+  font-family: "JetBrains Mono Variable", var(--font-mono);
+  line-height: 1.6;
+}
 .prose :deep(pre code) { padding: 0; background: none; }
-.prose :deep(blockquote) { padding: 12px 16px; border: 1px solid var(--info-border); border-radius: 12px; background: var(--info-bg); color: var(--info-text); }
+
+.prose :deep(blockquote) {
+  padding: .6em 1em;
+  border-inline-start: 4px solid var(--preview-line);
+  background: var(--preview-subtle);
+  color: var(--preview-muted);
+}
 .prose :deep(blockquote > :last-child) { margin-bottom: 0; }
-.prose :deep(table) { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: .93em; }
-.prose :deep(:is(th, td)) { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--border); text-align: left; }
-.prose :deep(th) { font-weight: 600; border-color: var(--border-strong); }
-.prose :deep(hr) { margin: 2em 0; border: 0; border-top: 1px solid var(--border); }
-.prose :deep(img) { max-width: 100%; border-radius: 8px; }
+
+.prose :deep(table) {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  border-collapse: collapse;
+  font-size: .9em;
+}
+.prose :deep(:is(th, td)) { padding: .5em .85em; border-bottom: 1px solid var(--preview-line); }
+.prose :deep(th) { border-bottom-width: 2px; color: var(--preview-heading); text-align: start; }
+.prose :deep(tbody tr:nth-child(odd)) { background: var(--preview-subtle); }
+.prose :deep(hr) { margin: 1.75em 0; border: 0; border-top: 1px solid var(--preview-line); }
+.prose :deep(img) { max-width: 100%; height: auto; border-radius: 6px; }
 </style>
