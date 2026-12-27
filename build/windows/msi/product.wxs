@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="MD Notes" Manufacturer="mico" Language="1033"
+           Version="$(var.ProductVersion)" UpgradeCode="3C8F5061-98D5-4C2F-B670-6853BEDB318A">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of MD Notes is already installed." />
+    <Media Id="1" Cabinet="mdnotes.cab" EmbedCab="yes" />
+    <Icon Id="MDNotes.ico" SourceFile="build/windows/icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="MDNotes.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!-- Edge Update registers machine-wide WebView2 in the 32-bit registry view. -->
+    <Property Id="WEBVIEW2_MACHINE">
+      <RegistrySearch Id="WebViewMachine" Root="HKLM" Type="raw" Win64="no"
+                      Key="SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Name="pv" />
+    </Property>
+    <Property Id="WEBVIEW2_USER">
+      <RegistrySearch Id="WebViewUser" Root="HKCU" Type="raw" Win64="yes"
+                      Key="Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Name="pv" />
+    </Property>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="DesktopFolder" />
+      <Directory Id="ProgramMenuFolder" />
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="UserPrograms" Name="Programs">
+          <Directory Id="INSTALLFOLDER" Name="MD Notes">
+            <Component Id="Application" Guid="E813F90D-8AE7-485C-ABA2-D46037DAA16B" Win64="yes">
+              <File Id="MDNotesExe" Name="md-notes.exe" Source="$(var.AppBinary)" />
+              <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="MD Notes"
+                        Target="[#MDNotesExe]" WorkingDirectory="INSTALLFOLDER" Icon="MDNotes.ico" IconIndex="0" />
+              <Shortcut Id="MenuShortcut" Directory="ProgramMenuFolder" Name="MD Notes"
+                        Target="[#MDNotesExe]" WorkingDirectory="INSTALLFOLDER" Icon="MDNotes.ico" IconIndex="0" />
+              <RegistryValue Id="InstalledVersion" Root="HKCU" Key="Software\mico\MD Notes"
+                             Name="Version" Type="string" Value="[ProductVersion]" KeyPath="yes" />
+              <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+            </Component>
+            <Component Id="WebViewSetup" Guid="80DB7C4B-633F-4E9B-A5D5-E937EA285BA3" Win64="yes">
+              <Condition>(NOT WEBVIEW2_MACHINE OR WEBVIEW2_MACHINE = "0.0.0.0") AND (NOT WEBVIEW2_USER OR WEBVIEW2_USER = "0.0.0.0")</Condition>
+              <File Id="WebViewBootstrapper" Source="build/windows/nsis/MicrosoftEdgeWebview2Setup.exe" />
+              <RegistryValue Id="InstalledBootstrapper" Root="HKCU" Key="Software\mico\MD Notes"
+                             Name="WebViewSetup" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+    </Directory>
+
+    <Feature Id="MDNotes" Title="MD Notes" Level="1">
+      <ComponentRef Id="Application" />
+      <ComponentRef Id="WebViewSetup" />
+    </Feature>
+    <CustomAction Id="InstallWebView2" FileKey="WebViewBootstrapper" ExeCommand="/silent /install"
+                  Execute="deferred" Impersonate="yes" Return="check" />
+    <!-- Run as the current user and leave personal data outside MSI file ownership. -->
+    <CustomAction Id="InitUserData" FileKey="MDNotesExe" ExeCommand="--init-user-data"
+                  Execute="deferred" Impersonate="yes" Return="check" />
+    <InstallExecuteSequence>
+      <!-- Keep removal inside the transaction, before ProcessComponents.
+           wixl may otherwise place it after InstallFiles (MSI error 2613). -->
+      <RemoveExistingProducts Sequence="1501" />
+      <!-- wixl consumes a single dollar sign. MSI needs a literal $ for component action states. -->
+      <Custom Action="InstallWebView2" After="InstallFiles">NOT Installed AND $$WebViewSetup = 3</Custom>
+      <Custom Action="InitUserData" After="InstallWebView2">$$Application = 3 AND NOT (REMOVE = "ALL")</Custom>
+    </InstallExecuteSequence>
+  </Product>
+</Wix>

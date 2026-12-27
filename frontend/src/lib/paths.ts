@@ -1,0 +1,28 @@
+export function dirname(path: string): string {
+  return path.slice(0, Math.max(0, path.lastIndexOf('/')))
+}
+
+export function basename(path: string): string {
+  return path.slice(path.lastIndexOf('/') + 1)
+}
+
+export function isWithin(path: string, dir: string): boolean {
+  return path === dir || path.startsWith(dir + '/')
+}
+
+/** Resolves a link found in the note `from`; null if it leaves the notes folder. */
+export function resolveLink(from: string, link: string): string | null {
+  let target = link.split(/[?#]/)[0]
+  try {
+    target = decodeURIComponent(target)
+  } catch {
+    // A stray % is part of the name.
+  }
+  const parts = target.startsWith('/') ? [] : dirname(from).split('/').filter(Boolean)
+  for (const part of target.split('/')) {
+    if (part === '' || part === '.') continue
+    if (part !== '..') parts.push(part)
+    else if (parts.pop() === undefined) return null
+  }
+  return parts.join('/')
+}

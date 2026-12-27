@@ -1,0 +1,15 @@
+{
+	"fixed": {
+		"file_version": "0.1.2"
+	},
+	"info": {
+		"0409": {
+			"ProductVersion": "0.1.2",
+			"CompanyName": "mico",
+			"FileDescription": "Markdown notes",
+			"LegalCopyright": "© 2026 mico",
+			"ProductName": "MD Notes",
+			"Comments": "This is a comment"
+		}
+	}
+}
