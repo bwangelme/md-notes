@@ -184,6 +184,16 @@ npm --prefix frontend test
 
 如果 MD Notes 正在运行，脚本会请求它正常退出。请在应用中处理未保存的草稿。等待 60 秒后仍未退出时，脚本会停止安装。更新前的应用会备份到 `bin/md-notes-previous.zip`，只保留最近一次备份。替换或启动失败时，脚本会尝试恢复旧版。
 
+#### Windows 一键打包
+
+安装 Node.js、Go、`wails3` 和 [WiX Toolset 3.14](https://github.com/wixtoolset/wix3/releases) 后，在资源管理器中双击仓库根目录的 [`package-windows.cmd`](package-windows.cmd)，或在项目根目录运行以下命令。
+
+```bat
+package-windows.cmd
+```
+
+脚本会检查所需工具，按锁文件同步前端依赖，运行前端测试，再生成带安装向导的 `bin\md-notes-amd64.msi`。它会自动查找 `wails3` 和 WiX 的默认安装目录，不必手动加入 `PATH`。脚本只打包，不会安装应用。在其他脚本中调用时，加上 `--no-pause` 可以跳过结束时的按键等待。
+
 #### 单独构建
 
 | 目标 | 命令 | 产物 |
