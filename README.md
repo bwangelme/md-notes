@@ -151,9 +151,24 @@ npm --prefix frontend test
 
 ### 打包
 
+#### macOS 一键打包并安装
+
+准备好构建环境后，在 Finder 中双击仓库根目录的 [`install-macos.command`](install-macos.command)，或在项目根目录运行以下命令。
+
+```bash
+./install-macos.command
+```
+
+脚本按锁文件同步前端依赖，生成并校验本机架构的 `bin/md-notes.dmg`，再将应用安装到 `/Applications/md-notes.app` 并启动。需要对「应用程序」目录有写入权限。
+
+如果 MD Notes 正在运行，脚本会请求它正常退出。请在应用中处理未保存的草稿。等待 60 秒后仍未退出时，脚本会停止安装。更新前的应用会备份到 `bin/md-notes-previous.zip`，只保留最近一次备份。替换或启动失败时，脚本会尝试恢复旧版。
+
+#### 单独构建
+
 | 目标 | 命令 | 产物 |
 | --- | --- | --- |
 | macOS 当前架构 | `wails3 task darwin:package` | `bin/md-notes.app` |
+| macOS 磁盘映像 | `wails3 task darwin:package:dmg` | `bin/md-notes.dmg` |
 | Windows x64 可执行文件 | `wails3 task windows:build ARCH=amd64` | `bin/md-notes.exe` |
 | Windows x64 安装包 | `wails3 task windows:package FORMAT=msi ARCH=amd64` | `bin/md-notes-amd64.msi` |
 

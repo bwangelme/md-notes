@@ -13,6 +13,9 @@ tasks:
   install:frontend:deps:
     summary: Install frontend dependencies
     run: once
+    # install-macos.command already ran npm ci against the lockfile.
+    status:
+      - '{{eq .FRONTEND_DEPS_INSTALLED "true"}}'
     cmds:
       - task: install:frontend:deps:{{.PACKAGE_MANAGER}}
 
