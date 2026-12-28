@@ -20,9 +20,9 @@ func (r *Root) EnsureWikiPage(page string) (string, error) {
 	case "today":
 		dir, name = "diary", time.Now().Format(time.DateOnly)+".md"
 	case "index":
-		name = "index.md"
+		name = indexName
 	case "diary":
-		dir, name = "diary", "diary.md"
+		dir, name = "diary", indexName
 	default:
 		return "", errors.New("未知的笔记页面")
 	}

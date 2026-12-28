@@ -13,10 +13,12 @@ import QuickOpen from './components/QuickOpen.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
 import Splitter from './components/Splitter.vue'
 import { anyDialogOpen, askConfirm, askName, dialogs } from './lib/dialogs'
+import { slug } from './lib/markdown'
+import { isExternal, resolveNoteLink } from './lib/paths'
 import { hasMod, isComposing, isMac, modLabel } from './lib/platform'
 import {
-  attempt, changeNotesDir, errorText, flush, flushAll, modified, newDraft, openDoc, overwriteDisk, prefs,
-  refreshTree, removeTab, saveDraft, selectTab, start, state, syncFromDisk, tabTitle, takeDisk, toast, type OpenDoc,
+  allFiles, attempt, changeNotesDir, errorText, flush, flushAll, modified, newDraft, notePath, openDoc, overwriteDisk, prefs,
+  refreshTree, removeTab, renameItem, rendered, saveDraft, selectTab, start, state, syncFromDisk, tabTitle, takeDisk, toast, type OpenDoc,
 } from './store'
 
 const tree = ref<InstanceType<typeof FileTree>>()
@@ -112,6 +114,36 @@ function jump(line: number) {
   preview.value?.scrollToLine(line)
 }
 
+/** Opens a link of the current document. With create, a missing note is made. */
+async function follow(href: string, create = false) {
+  const doc = state.doc
+  if (!doc) return
+  if (isExternal(href)) {
+    await attempt(() => api.OpenURL(href.startsWith('//') ? 'https:' + href : href))
+    return
+  }
+  const [target, hash = ''] = href.split('#')
+  if (target) {
+    const path = resolveNoteLink(notePath(doc), target)
+    if (path === null) return toast('只能打开笔记目录内的文档链接')
+    const found = await attempt(() => api.LinkTarget(path, create))
+    if (!found) return
+    if (found.created) {
+      await attempt(refreshTree)
+      toast(`已新建 ${found.path}`)
+    }
+    if (state.doc !== doc) return
+    await open(found.path)
+    if (state.doc?.path !== found.path) return
+  } else if (!hash) return toast('这个链接没有目标')
+  if (!hash) return
+  let id = hash
+  try { id = decodeURIComponent(hash) } catch { /* use it as written */ }
+  const heading = rendered.value.headings.find((h) => slug(h.text) === id.toLowerCase())
+  if (heading) jump(heading.line)
+  else toast(`没有找到标题「${id}」`)
+}
+
 async function setMode(mode: string) {
   const line = editor.value?.topLine() ?? 0
   prefs.viewMode = mode
@@ -119,7 +151,24 @@ async function setMode(mode: string) {
   preview.value?.scrollToLine(line)
 }
 
+async function togglePreview() {
+  await setMode(prefs.viewMode === 'preview' ? 'edit' : 'preview')
+  focusEditor()
+}
+
 // ---- wiki ----
+
+// The index pages had other names before; keep what was written in them.
+const oldIndexes = { index: 'index.md', diary: 'diary/diary.md' }
+
+async function adoptOldIndex(page: 'index' | 'diary') {
+  await refreshTree()
+  const old = oldIndexes[page]
+  const readme = page === 'index' ? 'README.md' : 'diary/README.md'
+  if (!allFiles.value.includes(old) || allFiles.value.some((p) => p.toLowerCase() === readme.toLowerCase())) return
+  await renameItem(old, 'README.md')
+  toast(`已将 ${old} 改名为 README.md`)
+}
 
 type WikiCommand = 'today' | 'index' | 'diary' | 'generate'
 let wikiBusy = false
@@ -147,6 +196,8 @@ async function runWikiCommand(command: WikiCommand) {
     }
 
     const page = command === 'generate' ? 'diary' : command
+    if (page !== 'today') await adoptOldIndex(page)
+    if (!stillHere()) return
     const path = await api.EnsureWikiPage(page)
     if (!stillHere()) return
     await attempt(refreshTree)
@@ -192,6 +243,7 @@ function onKeydown(e: KeyboardEvent) {
     action = () => { if (state.doc) void closeTab(state.doc) }
   } else if (shifted && (e.code === 'BracketRight' || key === ']' || key === '}')) action = () => switchAdjacentTab(1)
   else if (shifted && (e.code === 'BracketLeft' || key === '[' || key === '{')) action = () => switchAdjacentTab(-1)
+  else if (shifted && key === 'r') action = togglePreview
   else if (mod && key === 'd') action = () => runWikiCommand('today')
   else if (mod && key === 'h') action = () => runWikiCommand('index')
   else if (mod && key === 'i') action = () => runWikiCommand('diary')
@@ -314,13 +366,13 @@ function dragEditor(x: number) {
 
       <div v-show="state.doc" ref="panes" class="panes">
         <div v-show="showEditor" class="pane" :style="{ flex: `${showPreview ? prefs.editorRatio : 1} 1 0` }">
-          <MarkdownEditor ref="editor" @scroll="showPreview && preview?.scrollToLine($event)" />
+          <MarkdownEditor ref="editor" @scroll="showPreview && preview?.scrollToLine($event)" @follow="follow($event, true)" />
         </div>
         <Splitter v-if="showEditor && showPreview" label="调整编辑区和预览区宽度" @drag="dragEditor" @reset="prefs.editorRatio = 0.5" />
         <div v-if="showPreview" class="pane" :style="{ flex: `${showEditor ? 1 - prefs.editorRatio : 1} 1 0` }">
           <MarkdownPreview
             ref="preview"
-            @open="open"
+            @follow="follow($event)"
             @scroll="showEditor && editor?.scrollToLine($event)"
             @rendered="showEditor && preview?.scrollToLine(editor?.topLine() ?? 0)"
           />

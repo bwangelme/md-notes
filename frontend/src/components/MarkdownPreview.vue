@@ -2,12 +2,10 @@
 import '@fontsource-variable/jetbrains-mono'
 import '@fontsource-variable/jetbrains-mono/wght-italic.css'
 import { nextTick, ref, watch } from 'vue'
-import * as api from '../../bindings/md-notes/notesservice.js'
 import { slug } from '../lib/markdown'
-import { resolveLink } from '../lib/paths'
-import { attempt, notePath, rendered, state, toast } from '../store'
+import { rendered, state } from '../store'
 
-const emit = defineEmits<{ scroll: [line: number]; open: [path: string]; rendered: []; leave: [] }>()
+const emit = defineEmits<{ scroll: [line: number]; follow: [href: string]; rendered: []; leave: [] }>()
 const el = ref<HTMLElement>()
 let quietUntil = 0
 
@@ -71,13 +69,8 @@ function onClick(e: MouseEvent) {
     try { id = decodeURIComponent(id) } catch { /* use it as written */ }
     const target = [...el.value!.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6')].find((h) => slug(h.textContent ?? '') === id.toLowerCase())
     target?.scrollIntoView({ block: 'start' })
-  } else if (/^([a-z][a-z\d+.-]*:|\/\/)/i.test(href)) {
-    attempt(() => api.OpenURL(href.startsWith('//') ? 'https:' + href : href))
   } else {
-    const path = resolveLink(notePath(state.doc), href)
-    if (path && /\.(md|markdown|txt)$/i.test(path)) emit('open', path)
-    else if (path && /^diary\/\d{4}-\d{2}-\d{2}$/.test(path)) emit('open', path + '.md')
-    else toast('只能打开笔记目录内的文档链接')
+    emit('follow', href)
   }
 }
 

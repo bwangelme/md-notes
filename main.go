@@ -85,7 +85,7 @@ func main() {
 func appMenu() *application.Menu {
 	menu := application.NewMenu()
 	menu.AddRole(application.AppMenu)
-	// Keep Hide in the menu, but let the webview handle Cmd+H for index.md.
+	// Keep Hide in the menu, but let the webview handle Cmd+H for README.md.
 	if hide := menu.FindByRole(application.Hide); hide != nil {
 		hide.RemoveAccelerator()
 	}

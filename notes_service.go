@@ -107,6 +107,15 @@ func (s *NotesService) EnsureWikiPage(page string) (string, error) {
 	return root.EnsureWikiPage(page)
 }
 
+// LinkTarget returns the document a link leads to, optionally creating it.
+func (s *NotesService) LinkTarget(target string, create bool) (notes.LinkTarget, error) {
+	root, err := s.current()
+	if err != nil {
+		return notes.LinkTarget{}, err
+	}
+	return root.LinkTarget(target, create)
+}
+
 // DiaryIndex builds Markdown for the nonempty days in the diary folder.
 func (s *NotesService) DiaryIndex() (string, error) {
 	root, err := s.current()

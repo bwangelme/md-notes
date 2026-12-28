@@ -64,6 +64,13 @@ export function GetState(): $CancellablePromise<$models.State> {
 }
 
 /**
+ * LinkTarget returns the document a link leads to, optionally creating it.
+ */
+export function LinkTarget(target: string, create: boolean): $CancellablePromise<notes$0.LinkTarget> {
+    return $Call.ByID(1446657653, target, create);
+}
+
+/**
  * OpenURL opens a link from the preview in the system browser.
  */
 export function OpenURL(url: string): $CancellablePromise<void> {

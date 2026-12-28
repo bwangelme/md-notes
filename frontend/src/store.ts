@@ -198,7 +198,11 @@ let drafts = 0
 let renderTimer = 0
 
 export function tabTitle(doc: OpenDoc) {
-  return doc.path ? basename(doc.path) : `未命名 ${doc.draftNumber}`
+  if (!doc.path) return `未命名 ${doc.draftNumber}`
+  const name = basename(doc.path)
+  // Every folder has a README, so only its folder tells which one this is.
+  const dir = /^readme\.md$/i.test(name) && basename(dirname(doc.path))
+  return dir ? `${dir}/${name}` : name
 }
 
 /** Resolve links in a draft relative to the folder it will be saved in. */

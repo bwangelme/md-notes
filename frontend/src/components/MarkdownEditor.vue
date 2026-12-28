@@ -5,12 +5,15 @@ import { EditorView, drawSelection, highlightActiveLine, highlightSpecialChars, 
 import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory } from '@codemirror/commands'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { markdown, markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown'
-import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search'
+import { search, searchKeymap } from '@codemirror/search'
 import { tags as t } from '@lezer/highlight'
 import { editorKeys } from '../lib/editorKeys'
-import { edit, state as app, type OpenDoc } from '../store'
+import { resolveNoteLink } from '../lib/paths'
+import { linkAt, linkFor } from '../lib/wikiLink'
+import * as api from '../../bindings/md-notes/notesservice.js'
+import { attempt, edit, notePath, refreshTree, state as app, toast, type OpenDoc } from '../store'
 
-const emit = defineEmits<{ scroll: [line: number] }>()
+const emit = defineEmits<{ scroll: [line: number]; follow: [href: string] }>()
 const host = ref<HTMLElement>()
 let view: EditorView | undefined
 let quietUntil = 0
@@ -19,13 +22,12 @@ const theme = EditorView.theme({
   '&': { height: '100%', color: 'var(--text)', backgroundColor: 'transparent', fontSize: '14.5px' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.75', overflow: 'auto' },
-  '.cm-content': { padding: '20px 0 40vh', caretColor: 'var(--accent)' },
+  '.cm-content': { padding: '20px 0 50vh', caretColor: 'var(--accent)' },
   '.cm-line': { padding: '0 28px' },
   '.cm-cursor': { borderLeftColor: 'var(--accent)', borderLeftWidth: '2px' },
   '.cm-activeLine': { backgroundColor: 'transparent' },
-  '&.cm-focused .cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--bg-side) 70%, transparent)' },
-  '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': { background: 'var(--accent-soft)' },
-  '.cm-selectionMatch': { backgroundColor: 'var(--accent-soft)' },
+  '&.cm-focused:not(.has-selection) .cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--bg-side) 70%, transparent)' },
+  '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': { background: 'var(--selection)' },
   '.cm-searchMatch': { backgroundColor: 'var(--accent-soft)', outline: '1px solid var(--accent)' },
   '.cm-searchMatch-selected': { backgroundColor: 'var(--accent)', color: '#141413' },
   '.cm-placeholder': { color: 'var(--text-3)' },
@@ -56,12 +58,56 @@ const phrases = EditorState.phrases.of({
   'match case': '区分大小写', regexp: '正则', 'by word': '全词匹配', replace: '替换', 'replace all': '全部替换', close: '关闭',
 })
 
+/** Like Enter in VimWiki: follow the link here, or make one from the selection. */
+function followOrLink(v: EditorView): boolean {
+  const href = linkAt(v.state)
+  if (href !== null) emit('follow', href)
+  else if (v.state.selection.main.empty) toast('请把光标放在链接上，或先选中要变成链接的文字')
+  else void linkSelection(v)
+  return true
+}
+
+let linking = false
+async function linkSelection(v: EditorView) {
+  if (linking || !app.doc) return
+  const { doc, selection } = v.state
+  const raw = doc.sliceString(selection.main.from, selection.main.to)
+  const text = raw.trim()
+  if (text.includes('\n')) return toast('只能把同一行里的文字变成链接')
+  const link = linkFor(text)
+  if (!link) return toast('请选中要变成链接的文字')
+  const path = resolveNoteLink(notePath(app.doc), link.href)
+  if (path === null) return toast('链接超出了笔记目录')
+  linking = true
+  try {
+    // The file comes first: if its name is not allowed, the text stays as it is.
+    const target = await attempt(() => api.LinkTarget(path, true))
+    if (!target) return
+    if (target.created) void attempt(refreshTree)
+    if (v.state.doc !== doc) return toast('文档内容已变化，请重新选中文字再试')
+    const from = selection.main.from + raw.length - raw.trimStart().length
+    v.dispatch({
+      changes: { from, to: from + text.length, insert: link.markdown },
+      // Inside the link, so that pressing the key again opens it.
+      selection: { anchor: from + 1 },
+      annotations: isolateHistory.of('full'),
+      userEvent: 'input.link',
+      scrollIntoView: true,
+    })
+    toast(target.created ? `已新建 ${target.path}` : `已链接到现有的 ${target.path}`)
+  } finally {
+    linking = false
+  }
+}
+
 const extensions: Extension = [
   history(),
   drawSelection(),
   highlightSpecialChars(),
   highlightActiveLine(),
-  highlightSelectionMatches(),
+  // The active line paints above the selection layer, so drop its fill while text is selected.
+  EditorView.editorAttributes.compute(['selection'], (s): Record<string, string> =>
+    s.selection.ranges.some((r) => !r.empty) ? { class: 'has-selection' } : {}),
   search({ top: true }),
   EditorView.lineWrapping,
   EditorView.contentAttributes.of({ 'aria-label': 'Markdown 编辑区', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false' }),
@@ -71,7 +117,7 @@ const extensions: Extension = [
   markdown({ base: markdownLanguage }),
   syntaxHighlighting(highlight),
   theme,
-  Prec.highest(keymap.of(editorKeys)),
+  Prec.highest(keymap.of([...editorKeys, { mac: 'Cmd-Enter', win: 'Alt-Enter', run: followOrLink, preventDefault: true }])),
   keymap.of([...markdownKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
   EditorView.updateListener.of((u) => {
     if (u.docChanged) edit(u.state.doc.toString())

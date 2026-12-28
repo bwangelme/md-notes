@@ -16,6 +16,7 @@
   --accent: #d97757;        /* fills, bars, carets */
   --accent-text: #b0532f;   /* the same hue, dark enough for text */
   --accent-soft: #d9775729;
+  --selection: #d9775766;   /* selected text in the editor */
   --btn: #0e0e0e;
   --btn-hover: #30302e;
   --btn-text: #ffffff;
@@ -51,6 +52,7 @@
   --text-3: #9c9a92;
   --accent-text: #e59174;
   --accent-soft: #d9775740;
+  --selection: #d9775780;
   --btn: #faf9f5;
   --btn-hover: #e8e6dc;
   --btn-text: #141413;

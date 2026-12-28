@@ -10,6 +10,16 @@ export function isWithin(path: string, dir: string): boolean {
   return path === dir || path.startsWith(dir + '/')
 }
 
+export function isExternal(href: string): boolean {
+  return /^([a-z][a-z\d+.-]*:|\/\/)/i.test(href)
+}
+
+/** Like resolveLink, but keeps the final "/" that marks a folder. */
+export function resolveNoteLink(from: string, link: string): string | null {
+  const path = resolveLink(from, link)
+  return path && /\/$/.test(link.split(/[?#]/)[0]) ? path + '/' : path
+}
+
 /** Resolves a link found in the note `from`; null if it leaves the notes folder. */
 export function resolveLink(from: string, link: string): string | null {
   let target = link.split(/[?#]/)[0]

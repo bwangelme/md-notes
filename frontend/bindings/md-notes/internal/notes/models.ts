@@ -11,6 +11,14 @@ export interface Document {
 }
 
 /**
+ * LinkTarget is the document a link leads to.
+ */
+export interface LinkTarget {
+    "path": string;
+    "created": boolean;
+}
+
+/**
  * Node is a folder or document in the tree.
  */
 export interface Node {
