@@ -8,7 +8,8 @@ import { markdown, markdownKeymap, markdownLanguage } from '@codemirror/lang-mar
 import { search, searchKeymap } from '@codemirror/search'
 import { tags as t } from '@lezer/highlight'
 import { editorKeys } from '../lib/editorKeys'
-import { resolveNoteLink } from '../lib/paths'
+import { relativeLink, resolveNoteLink } from '../lib/paths'
+import { pastedImage, toBase64 } from '../lib/pasteImage'
 import { linkAt, linkFor } from '../lib/wikiLink'
 import * as api from '../../bindings/md-notes/notesservice.js'
 import { attempt, edit, notePath, refreshTree, state as app, toast, type OpenDoc } from '../store'
@@ -100,6 +101,27 @@ async function linkSelection(v: EditorView) {
   }
 }
 
+function onPaste(e: ClipboardEvent, v: EditorView): boolean {
+  const image = e.clipboardData && pastedImage(e.clipboardData)
+  if (!image) return false
+  if (typeof image === 'string') toast(image)
+  else void attempt(() => insertImage(v, image))
+  return true
+}
+
+async function insertImage(v: EditorView, image: File) {
+  const doc = app.doc
+  if (!doc) return
+  // The file comes first, so that the preview never looks for a missing image.
+  const path = await api.SaveImage(await toBase64(image))
+  if (app.doc !== doc) return toast(`已切换标签页，图片保存在 ${path}，未插入链接`)
+  v.dispatch(v.state.replaceSelection(`![](${relativeLink(notePath(doc), path)})`), {
+    annotations: isolateHistory.of('full'),
+    userEvent: 'input.paste',
+    scrollIntoView: true,
+  })
+}
+
 const extensions: Extension = [
   history(),
   drawSelection(),
@@ -119,6 +141,7 @@ const extensions: Extension = [
   theme,
   Prec.highest(keymap.of([...editorKeys, { mac: 'Cmd-Enter', win: 'Alt-Enter', run: followOrLink, preventDefault: true }])),
   keymap.of([...markdownKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
+  EditorView.domEventHandlers({ paste: onPaste }),
   EditorView.updateListener.of((u) => {
     if (u.docChanged) edit(u.state.doc.toString())
     if (u.docChanged || u.selectionSet) app.cursorLine = u.state.doc.lineAt(u.state.selection.main.head).number - 1

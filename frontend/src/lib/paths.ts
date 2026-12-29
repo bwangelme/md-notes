@@ -6,6 +6,17 @@ export function basename(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1)
 }
 
+/** Relative link from the note `from` to `path`; both are relative to the notes folder. */
+export function relativeLink(from: string, path: string): string {
+  const up = from.split('/')
+  const down = path.split('/')
+  while (up.length > 1 && down.length > 1 && up[0] === down[0]) {
+    up.shift()
+    down.shift()
+  }
+  return '../'.repeat(up.length - 1) + down.join('/')
+}
+
 export function isWithin(path: string, dir: string): boolean {
   return path === dir || path.startsWith(dir + '/')
 }

@@ -134,6 +134,15 @@ func (s *NotesService) Save(path, content, base string) (notes.SaveResult, error
 	return root.Save(path, content, base)
 }
 
+// SaveImage stores a pasted image and returns its path.
+func (s *NotesService) SaveImage(data []byte) (string, error) {
+	root, err := s.current()
+	if err != nil {
+		return "", err
+	}
+	return root.SaveImage(data)
+}
+
 // CreateFile saves a draft without overwriting an existing document.
 func (s *NotesService) CreateFile(dir, name, content string) (notes.Document, error) {
 	root, err := s.current()

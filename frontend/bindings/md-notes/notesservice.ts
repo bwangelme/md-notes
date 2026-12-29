@@ -106,6 +106,13 @@ export function Save(path: string, content: string, base: string): $CancellableP
 }
 
 /**
+ * SaveImage stores a pasted image and returns its path.
+ */
+export function SaveImage(data: string | null): $CancellablePromise<string> {
+    return $Call.ByID(1685584766, data);
+}
+
+/**
  * SavePrefs stores the frontend's preferences.
  */
 export function SavePrefs(p: settings$0.Prefs): $CancellablePromise<void> {
