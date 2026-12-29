@@ -188,13 +188,13 @@ npm --prefix frontend test
 
 #### Windows 一键打包
 
-安装 Node.js、Go、`wails3` 和 [WiX Toolset 3.14](https://github.com/wixtoolset/wix3/releases) 后，在资源管理器中双击仓库根目录的 [`package-windows.cmd`](package-windows.cmd)，或在项目根目录运行以下命令。
+安装 Go 1.26 和带 npm 的 Node.js 24 后，在资源管理器中双击仓库根目录的 [`package-windows.cmd`](package-windows.cmd)，或在项目根目录运行以下命令。
 
 ```bat
 package-windows.cmd
 ```
 
-脚本会检查所需工具，按锁文件同步前端依赖，运行前端测试，再生成带安装向导的 `bin\md-notes-amd64.msi`。它会自动查找 `wails3` 和 WiX 的默认安装目录，不必手动加入 `PATH`。脚本只打包，不会安装应用。在其他脚本中调用时，加上 `--no-pause` 可以跳过结束时的按键等待。
+脚本会按锁文件同步前端依赖，运行前端和 Go 测试，再生成带安装向导的 `bin\md-notes-amd64.msi`。首次打包会联网下载并校验便携版 WiX，后续使用 `.task\windows-package` 中的缓存。双击打包使用仓库提交的前端绑定，修改 Go 接口时请先用 Wails 重新生成并提交绑定。脚本只打包，不会安装应用。在其他脚本中调用时，加上 `--no-pause` 可以跳过结束时的按键等待。
 
 #### 单独构建
 
